@@ -1,0 +1,226 @@
+dashboards:
+  - name: "💰 财务全景看板"
+    description: "总流向 + 过去24个月动态流向"
+    panels:
+      # ===== 图1: 总体桑基图（所有时间聚合）=====
+      - title: "总体资金流向（全部时间）"
+        type: echarts
+        width: 100%
+        height: 500px
+        script: |
+          const flows = {{SANKEY_DATA}};
+          
+          const nodes = new Map();
+          const links = [];
+          
+          const getColor = (acc) => {
+            if (acc.startsWith('Income')) return '#91cc75';
+            if (acc.startsWith('Assets')) return '#5470c6';
+            if (acc.startsWith('Liabilities')) return '#fac858';
+            return '#ee6666';
+          };
+          
+          const getShort = (acc) => acc.split(':').pop();
+          
+          flows.forEach(f => {
+            [f.from, f.to].forEach(acc => {
+              if (!nodes.has(acc)) {
+                nodes.set(acc, {
+                  name: acc,
+                  itemStyle: {color: getColor(acc)},
+                  label: {formatter: getShort(acc), fontSize: 12}
+                });
+              }
+            });
+            links.push({source: f.from, target: f.to, value: f.value, lineStyle: {opacity: 0.3}});
+          });
+          
+          return {
+            title: {text: '累计资金全链路', left: 'center', top: 10},
+            tooltip: {formatter: (p) => p.dataType === 'node' ? `${p.name}: ${p.value}元` : `${p.data.source} → ${p.data.target}: ${p.value}元`},
+            series: [{
+              type: 'sankey',
+              data: Array.from(nodes.values()),
+              links: links,
+              lineStyle: {color: 'gradient', curveness: 0.5},
+              emphasis: {focus: 'adjacency'},
+              top: '15%', bottom: '10%'
+            }]
+          };
+
+      # ===== 图2: 过去24个月动态桑基图（带时间轴）=====
+      - title: "月度资金流向（过去24个月）"
+        type: echarts
+        width: 100%
+        height: 650px
+        script: |
+          const monthlyData = {{MONTHLY_SANKEY_DATA}};
+          const months = Object.keys(monthlyData).sort();
+          
+          if (months.length === 0) {
+            return {
+              title: {text: '无月度数据', left: 'center', top: 'center'},
+              series: []
+            };
+          }
+          
+          // 为每个月份生成 series 配置
+          const options = months.map(month => {
+            const flows = monthlyData[month] || [];
+            const nodes = new Map();
+            const links = [];
+            
+            const getColor = (acc) => {
+              if (acc.startsWith('Income')) return '#91cc75';
+              if (acc.startsWith('Assets')) return '#5470c6';
+              if (acc.startsWith('Liabilities')) return '#fac858';
+              return '#ee6666';
+            };
+            
+            flows.forEach(f => {
+              [f.from, f.to].forEach(acc => {
+                if (!nodes.has(acc)) {
+                  nodes.set(acc, {
+                    name: acc,
+                    itemStyle: {color: getColor(acc)},
+                    label: {formatter: acc.split(':').pop(), fontSize: 11}
+                  });
+                }
+              });
+              links.push({
+                source: f.from, 
+                target: f.to, 
+                value: f.value,
+                lineStyle: {opacity: 0.3, curveness: 0.5}
+              });
+            });
+            
+            return {
+              title: {text: `${month} 资金流向`, left: 'center', top: 30},
+              series: [{
+                type: 'sankey',
+                layout: 'none',
+                data: Array.from(nodes.values()),
+                links: links,
+                lineStyle: {color: 'gradient'},
+                emphasis: {focus: 'adjacency'},
+                top: '20%', bottom: '10%', left: '5%', right: '5%'
+              }]
+            };
+          });
+          
+          return {
+            baseOption: {
+              timeline: {
+                axisType: 'category',
+                data: months,
+                autoPlay: false,
+                playInterval: 2000,
+                left: '10%',
+                right: '10%',
+                bottom: 20,
+                currentIndex: months.length - 1,  // 默认显示最近一个月
+                label: {formatter: (s) => s.slice(2)},  // 显示 24-01 而非 2024-01
+                symbolSize: 10,
+                lineStyle: {color: '#91cc75'},
+                itemStyle: {color: '#91cc75'},
+                checkpointStyle: {color: '#ee6666', borderColor: '#ee6666'},
+                controlStyle: {
+                  itemSize: 20,
+                  color: '#5470c6',
+                  borderColor: '#5470c6'
+                }
+              },
+              tooltip: {
+                trigger: 'item',
+                formatter: (p) => {
+                  if (p.dataType === 'node') return `${p.name}: ${p.value}元`;
+                  return `${p.data.source} → ${p.data.target}: ${p.value}元`;
+                }
+              },
+              grid: {top: 100}
+            },
+            options: options
+          };
+
+      # ===== 图3: 资产分布 =====
+      - title: "资产分布"
+        type: echarts
+        width: 50%
+        script: |
+          return {
+            tooltip: {formatter: '{b}: {c}元 ({d}%)'},
+            series: [{
+              type: 'pie',
+              radius: ['40%', '70%'],
+              data: {{ASSET_PIE_DATA}},
+              label: {formatter: '{b}\n{d}%'}
+            }]
+          };
+
+      # ===== 图4: 支出分类 =====
+      - title: "支出分类"
+        type: echarts
+        width: 50%
+        script: |
+          return {
+            tooltip: {formatter: '{b}: {c}元 ({d}%)'},
+            series: [{
+              type: 'pie',
+              radius: '60%',
+              data: {{EXPENSE_PIE_DATA}},
+              roseType: 'radius',
+              label: {formatter: '{b}\n{d}%'}
+            }]
+          };
+
+      # ===== 图5: 月度收支趋势（柱状图）=====
+      - title: "月度收支趋势（过去24个月）"
+        type: echarts
+        width: 100%
+        script: |
+          return {
+            tooltip: {trigger: 'axis'},
+            legend: {data: ['收入', '支出'], top: 10},
+            grid: {left: '3%', right: '4%', bottom: '15%', containLabel: true},
+            dataZoom: [{
+              type: 'slider',
+              show: true,
+              xAxisIndex: [0],
+              start: 50,  // 默认显示后50%（最近12个月）
+              end: 100,
+              bottom: 10
+            }],
+            xAxis: {
+              type: 'category',
+              data: {{MONTH_LABELS}},
+              axisLabel: {rotate: 45, fontSize: 10}
+            },
+            yAxis: {type: 'value', name: '元'},
+            series: [
+              {
+                name: '收入',
+                type: 'bar',
+                data: {{MONTH_INCOME}},
+                itemStyle: {color: '#91cc75'},
+                barGap: '10%'
+              },
+              {
+                name: '支出',
+                type: 'bar',
+                data: {{MONTH_EXPENSE}},
+                itemStyle: {color: '#ee6666'}
+              }
+            ]
+          };
+
+      # ===== 图6: 账户余额表 =====
+      - title: "账户余额"
+        type: table
+        width: 100%
+        script: |
+          return {
+            type: 'table',
+            data: {{BALANCE_TABLE}},
+            columns: ['账户', '类型', '余额(元)', '占比']
+          };

@@ -1,0 +1,47 @@
+{
+  "total_original": 5704,
+  "total_deduplicated": 5700,
+  "removed_count": 4,
+  "records": [
+    {
+      "type": "exact_match",
+      "key": "fp:abd5d6c79e949564821ea03c0a8134687e5fea667b8495a1208bfc511dbee8ad",
+      "source_1": "boc",
+      "source_2": "boc",
+      "file_1": "8880.pdf",
+      "file_2": "9139.pdf",
+      "kept": "2025-04-08 100.0 转账",
+      "dropped": "2025-04-08 100.0 转账"
+    },
+    {
+      "type": "exact_match",
+      "key": "fp:88fa541aec7e6dd8a9fe46b46403e1f7caa1a93a41519ec2ea362b8bbac3a25c",
+      "source_1": "boc",
+      "source_2": "boc",
+      "file_1": "8880.pdf",
+      "file_2": "9139.pdf",
+      "kept": "2025-04-08 -100.0 转账",
+      "dropped": "2025-04-08 -100.0 转账"
+    },
+    {
+      "type": "exact_match",
+      "key": "fp:abd5d6c79e949564821ea03c0a8134687e5fea667b8495a1208bfc511dbee8ad",
+      "source_1": "boc",
+      "source_2": "boc",
+      "file_1": "8880.pdf",
+      "file_2": "9139.pdf",
+      "kept": "2025-04-08 100.0 转账",
+      "dropped": "2025-04-08 100.0 转账"
+    },
+    {
+      "type": "exact_match",
+      "key": "fp:88fa541aec7e6dd8a9fe46b46403e1f7caa1a93a41519ec2ea362b8bbac3a25c",
+      "source_1": "boc",
+      "source_2": "boc",
+      "file_1": "8880.pdf",
+      "file_2": "9139.pdf",
+      "kept": "2025-04-08 -100.0 转账",
+      "dropped": "2025-04-08 -100.0 转账"
+    }
+  ]
+}
